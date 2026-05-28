@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic Decile Segment Calculator</title>
+    <!-- Tailwind CSS for sleek, modern UI -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for clean icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Smooth transitions for active states */
+        .transition-all-300 {
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans flex flex-col">
+
+    <!-- Header -->
+    <header class="border-b border-slate-800 bg-slate-950/50 backdrop-blur-md sticky top-0 z-10">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600 p-2.5 rounded-xl shadow-lg shadow-indigo-500/20">
+                    <i class="fa-solid fa-arrows-spin text-xl text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">Decile Range Explorer</h1>
+                    <p class="text-xs text-slate-400">Segment regeneration with historical exclusion tracking</p>
+                </div>
+            </div>
+            <div class="text-xs text-slate-400 bg-slate-800/50 px-3 py-1.5 rounded-full border border-slate-700/50" id="statusBadge">
+                Uniqueness Protection Active
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Left Panel: Inputs & Controls -->
+            <div class="lg:col-span-5 space-y-6">
+                
+                <!-- Range Input Card -->
+                <div class="bg-slate-950/40 border border-slate-800 rounded-2xl p-6 shadow-xl backdrop-blur-sm">
+                    <h2 class="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-sliders text-indigo-400"></i>
+                        Define Base Range
+                    </h2>
+                    
+                    <!-- Quick Range Parser -->
+                    <div class="mb-5">
+                        <label class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-2">
+                            Quick Range Input (e.g., 234-432)
+                        </label>
+                        <div class="relative">
+                            <input type="text" id="quickRangeInput" placeholder="234-432" 
+                                class="w-full bg-slate-900/80 border border-slate-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-500 transition-all outline-none pr-10">
+                            <div class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            </div>
+                        </div>
+                        <p class="text-[11px] text-slate-500 mt-1.5">Type any range format like "234-432" or "10 to 500" and press Enter or click apply.</p>
+                    </div>
+
+                    <div class="relative flex py-2 items-center">
+                        <div class="flex-grow border-t border-slate-800"></div>
+                        <span class="flex-shrink mx-3 text-[10px] text-slate-500 uppercase tracking-widest">or specify manually</span>
+                        <div class="flex-grow border-t border-slate-800"></div>
+                    </div>
+
+                    <!-- Manual Min/Max Inputs -->
+                    <div class="grid grid-cols-2 gap-4 mt-3">
+                        <div>
+                            <label class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-2">Min Value (Start)</label>
+                            <input type="number" id="minValueInput" value="234" 
+                                class="w-full bg-slate-900/80 border border-slate-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl px-4 py-3 text-slate-100 outline-none transition-all">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-2">Max Value (End)</label>
+                            <input type="number" id="maxValueInput" value="432" 
+                                class="w-full bg-slate-900/80 border border-slate-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl px-4 py-3 text-slate-100 outline-none transition-all">
+                        </div>
+                    </div>
+
+                    <div class="mt-6 flex gap-3">
+                        <button id="applyRangeBtn" class="flex-1 bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white font-medium py-3 px-4 rounded-xl shadow-lg shadow-indigo-600/10 transition-all hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-play text-xs"></i> Initialize Deciles
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Customizations Card -->
+                <div class="bg-slate-950/40 border border-slate-800 rounded-2xl p-6 shadow-xl backdrop-blur-sm">
+                    <h2 class="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-gear text-indigo-400"></i>
+                        Display Settings
+                    </h2>
+
+                    <!-- Rounding Mode Selection -->
+                    <div class="mb-5">
+                        <label class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-2">Rounding Method (For Whole Numbers)</label>
+                        <div class="grid grid-cols-3 gap-1 bg-slate-900/80 p-1 rounded-xl border border-slate-700">
+                            <button id="roundBtn" class="py-2 px-1 text-xs font-semibold rounded-lg transition-all bg-indigo-600 text-white shadow-sm">Nearest</button>
+                            <button id="floorBtn" class="py-2 px-1 text-xs font-semibold rounded-lg transition-all text-slate-400 hover:text-slate-200">Floor (Down)</button>
+                            <button id="ceilBtn" class="py-2 px-1 text-xs font-semibold rounded-lg transition-all text-slate-400 hover:text-slate-200">Ceil (Up)</button>
+                        </div>
+                    </div>
+
+                    <!-- Include extreme boundaries -->
+                    <div class="flex items-center justify-between p-3 bg-slate-900/50 rounded-xl border border-slate-800/80">
+                        <div>
+                            <span class="text-sm font-medium block text-slate-200">Show Bounds (Min & Max)</span>
+                            <span class="text-[11px] text-slate-500">Include absolute start and end values in list</span>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="showBoundsToggle" class="sr-only peer" checked>
+                            <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:width-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                        </label>
+                    </div>
+
+                    <!-- Quick Restore Section -->
+                    <div class="mt-5 pt-4 border-t border-slate-800 flex justify-between items-center">
+                        <span class="text-xs text-slate-400">Reset calculations?</span>
+                        <button id="restoreAllBtn" class="text-xs font-medium text-indigo-400 hover:text-indigo-300 transition-all flex items-center gap-1.5 bg-indigo-500/5 hover:bg-indigo-500/10 px-3 py-1.5 rounded-lg border border-indigo-500/20">
+                            <i class="fa-solid fa-rotate-left"></i> Restore Original Sequence
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Historically Banned/Excluded Values -->
+                <div class="bg-slate-950/40 border border-slate-800 rounded-2xl p-6 shadow-xl backdrop-blur-sm">
+                    <div class="flex justify-between items-center mb-3">
+                        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                            <i class="fa-solid fa-ban text-rose-400"></i>
+                            Banned Values (Will Not Repeat)
+                        </h2>
+                        <button id="clearBannedBtn" class="text-[10px] font-medium text-rose-400 hover:text-rose-300 transition-all">Clear Banned</button>
+                    </div>
+                    <div id="bannedList" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+                        <span class="text-[11px] text-slate-500 italic">No values banned yet. Click recalculate on any row to ban that value.</span>
+                    </div>
+                </div>
+
+                <!-- Live Log Activity -->
+                <div class="bg-slate-950/40 border border-slate-800 rounded-2xl p-6 shadow-xl backdrop-blur-sm">
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-list-check text-indigo-400"></i>
+                        Recalculation Log
+                    </h2>
+                    <div id="logConsole" class="bg-slate-950/80 border border-slate-850 rounded-xl p-3 h-28 overflow-y-auto font-mono text-[11px] text-indigo-300/80 space-y-1">
+                        <div class="text-slate-500">&gt; System initialized. Ready to process.</div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right Panel: Results & Visualization -->
+            <div class="lg:col-span-7 space-y-6">
+                
+                <!-- Visual Spacing Bar Card -->
+                <div class="bg-slate-950/40 border border-slate-800 rounded-2xl p-6 shadow-xl backdrop-blur-sm">
+                    <div class="flex justify-between items-center mb-5">
+                        <h2 class="text-lg font-semibold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-eye text-indigo-400"></i>
+                            Distribution Preview
+                        </h2>
+                        <span class="text-xs font-mono text-slate-500" id="distributionSpan">234 &rarr; 432</span>
+                    </div>
+
+                    <!-- Visual Progress/Ticks Bar -->
+                    <div class="relative pt-6 pb-2">
+                        <!-- Main Bar Track -->
+                        <div class="h-3 w-full bg-slate-800 rounded-full relative overflow-visible">
+                            <!-- Gradient track to highlight extent -->
+                            <div class="absolute left-0 top-0 h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-full opacity-80" style="width: 100%"></div>
+                            
+                            <!-- Dynamically injected tick marks will go here -->
+                            <div id="visualTicksContainer" class="absolute inset-0 pointer-events-none"></div>
+                        </div>
+                        
+                        <!-- Visual scale labels -->
+                        <div class="flex justify-between text-[11px] text-slate-500 font-mono mt-3">
+                            <span id="visualMinLabel">234 (Min)</span>
+                            <span id="visualMaxLabel">432 (Max)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Decile List Outputs -->
+                <div class="bg-slate-950/40 border border-slate-800 rounded-2xl p-6 shadow-xl backdrop-blur-sm flex flex-col">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-5 pb-4 border-b border-slate-800">
+                        <div>
+                            <h2 class="text-lg font-semibold text-white flex items-center gap-2" id="resultsHeader">
+                                <i class="fa-solid fa-table-list text-indigo-400"></i>
+                                Calculated Deciles (10 Partitions)
+                            </h2>
+                            <p class="text-xs text-slate-400 mt-1 font-medium text-indigo-300">Regenerating a decile recalculates it and all items below it. Old values are automatically banned.</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button id="copyListBtn" class="bg-slate-800 hover:bg-slate-750 text-slate-200 hover:text-white px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-700 hover:border-slate-600 transition-all flex items-center gap-1.5">
+                                <i class="fa-solid fa-copy"></i> Copy Sequence
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Active Filter Pill Badges -->
+                    <div class="mb-4">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-xs text-slate-400 font-medium block">Current Decile Array Values:</span>
+                            <span class="text-[11px] text-indigo-400 font-mono" id="partitionFormula">D0 to D10 values</span>
+                        </div>
+                        <div id="decilePillsContainer" class="flex flex-wrap gap-1.5">
+                            <!-- Dynamic pills go here -->
+                        </div>
+                    </div>
+
+                    <!-- Main Output List of Deciles -->
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-[11px] font-medium uppercase tracking-wider text-slate-555">
+                                    <th class="pb-3 pl-2">Decile</th>
+                                    <th class="pb-3">Percentile</th>
+                                    <th class="pb-3 text-right">Calculated Whole Number</th>
+                                    <th class="pb-3 text-right pr-2">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="decileTableBody" class="divide-y divide-slate-800/50">
+                                <!-- Dynamic rows injected here -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Empty state if all items are removed -->
+                    <div id="emptyState" class="hidden flex-col items-center justify-center py-12 px-4 text-center">
+                        <div class="bg-slate-900 border border-slate-800 p-4 rounded-full text-slate-500 mb-3">
+                            <i class="fa-solid fa-ban text-2xl"></i>
+                        </div>
+                        <h3 class="text-sm font-semibold text-slate-200">No Decile Values Visible</h3>
+                        <p class="text-xs text-slate-500 max-w-xs mt-1">All intervals have been excluded or hidden. Reset to restore the initial values.</p>
+                        <button id="restoreAllEmptyBtn" class="mt-4 text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl transition-all">
+                            Restore Sequence
+                        </button>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Toast Notification container -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-emerald-600 text-white px-4 py-3 rounded-xl shadow-2xl transition-all duration-300 translate-y-20 opacity-0 pointer-events-none flex items-center gap-2 text-sm z-50">
+        <i class="fa-solid fa-circle-check"></i>
+        <span id="toastMessage">Success message here!</span>
+    </div>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800 py-6 text-center text-xs text-slate-500 mt-auto bg-slate-950/20">
+        <p>&copy; 2026 Decile Range Explorer. Designed for custom segment recalculation.</p>
+    </footer>
+
+    <!-- Script Block -->
+    <script>
+        // Core application state
+        let appState = {
+            min: 234,
+            max: 432,
+            roundingMode: 'round', // 'round', 'floor', 'ceil'
+            showBounds: true,
+            deciles: [], // array of { index, name, percentile, value, active }
+            bannedValues: [] // array of integers that cannot be reused
+        };
+
+        // DOM elements
+        const quickRangeInput = document.getElementById('quickRangeInput');
+        const minValueInput = document.getElementById('minValueInput');
+        const maxValueInput = document.getElementById('maxValueInput');
+        const applyRangeBtn = document.getElementById('applyRangeBtn');
+        
+        const roundBtn = document.getElementById('roundBtn');
+        const floorBtn = document.getElementById('floorBtn');
+        const ceilBtn = document.getElementById('ceilBtn');
+        
+        const showBoundsToggle = document.getElementById('showBoundsToggle');
+        const restoreAllBtn = document.getElementById('restoreAllBtn');
+        const restoreAllEmptyBtn = document.getElementById('restoreAllEmptyBtn');
+        const clearBannedBtn = document.getElementById('clearBannedBtn');
+        const bannedList = document.getElementById('bannedList');
+        
+        const distributionSpan = document.getElementById('distributionSpan');
+        const visualTicksContainer = document.getElementById('visualTicksContainer');
+        const visualMinLabel = document.getElementById('visualMinLabel');
+        const visualMaxLabel = document.getElementById('visualMaxLabel');
+        
+        const decilePillsContainer = document.getElementById('decilePillsContainer');
+        const decileTableBody = document.getElementById('decileTableBody');
+        const emptyState = document.getElementById('emptyState');
+        const copyListBtn = document.getElementById('copyListBtn');
+        const resultsHeader = document.getElementById('resultsHeader');
+        const statusBadge = document.getElementById('statusBadge');
+        const partitionFormula = document.getElementById('partitionFormula');
+        const logConsole = document.getElementById('logConsole');
+        
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toastMessage');
+
+        // Write actions and status directly into the console panel
+        function addLog(message) {
+            const time = new Date().toLocaleTimeString();
+            const logLine = document.createElement('div');
+            logLine.innerHTML = `<span class="text-slate-500">[${time}]</span> &gt; ${message}`;
+            logConsole.appendChild(logLine);
+            logConsole.scrollTop = logConsole.scrollHeight;
+        }
+
+        // Parse range inputs (supports "123-456", "123 to 456", "123,456" etc.)
+        function parseRangeText(text) {
+            const cleanText = text.replace(/,/g, '');
+            const match = cleanText.match(/(-?\d+(?:\.\d+)?)\s*(?:-|to|,|:|\s)\s*(-?\d+(?:\.\d+)?)/i);
+            if (match) {
+                return {
+                    min: parseFloat(match[1]),
+                    max: parseFloat(match[2])
+                };
+            }
+            return null;
+        }
+
+        // Display beautiful alerts via custom toast
+        function showToast(message, isSuccess = true) {
+            toastMessage.textContent = message;
+            if (isSuccess) {
+                toast.classList.remove('bg-rose-600');
+                toast.classList.add('bg-emerald-600');
+            } else {
+                toast.classList.remove('bg-emerald-600');
+                toast.classList.add('bg-rose-600');
+            }
+            
+            // Pop up
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+            
+            // Auto hide after 3.5 seconds
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 3500);
+        }
+
+        // Custom integer formatting based on rounding state
+        function formatVal(value) {
+            if (appState.roundingMode === 'floor') {
+                return Math.floor(value);
+            } else if (appState.roundingMode === 'ceil') {
+                return Math.ceil(value);
+            }
+            return Math.round(value);
+        }
+
+        // Ensure strictly unique, increasing integers across all deciles, avoiding banned values
+        function enforceUniqueness() {
+            let values = appState.deciles.map(d => formatVal(d.value));
+            
+            // Forward pass to eliminate duplicates and resolve banned numbers
+            for (let i = 0; i < values.length; i++) {
+                if (i > 0) {
+                    let minAllowed = values[i - 1] + 1;
+                    if (values[i] < minAllowed) {
+                        values[i] = minAllowed;
+                    }
+                }
+                
+                // Advance the number until it is no longer in the banned values list
+                while (appState.bannedValues.includes(values[i])) {
+                    values[i]++;
+                }
+            }
+            
+            // Backward pass adjustment if the highest value overflows past maximum range boundary
+            if (values[values.length - 1] > appState.max) {
+                values[values.length - 1] = appState.max;
+                while (appState.bannedValues.includes(values[values.length - 1]) && values[values.length - 1] > appState.min) {
+                    values[values.length - 1]--;
+                }
+                
+                for (let i = values.length - 2; i >= 0; i--) {
+                    let maxAllowed = values[i + 1] - 1;
+                    if (values[i] > maxAllowed) {
+                        values[i] = maxAllowed;
+                    }
+                    while (appState.bannedValues.includes(values[i]) && values[i] > appState.min) {
+                        values[i]--;
+                    }
+                }
+            }
+
+            // Assign unique integers back to decile objects
+            for (let i = 0; i < appState.deciles.length; i++) {
+                appState.deciles[i].value = values[i];
+            }
+        }
+
+        // Initialize state array with evenly divided raw values and apply uniqueness
+        function initDeciles() {
+            const diff = appState.max - appState.min;
+            appState.deciles = [];
+            for (let i = 0; i <= 10; i++) {
+                const fraction = i / 10;
+                const value = appState.min + (diff * fraction);
+                appState.deciles.push({
+                    index: i,
+                    name: i === 0 ? 'D0 (Min)' : (i === 10 ? 'D10 (Max)' : `D${i}`),
+                    percentile: `${i * 10}%`,
+                    value: value,
+                    active: true,
+                    isBoundary: i === 0 || i === 10
+                });
+            }
+            enforceUniqueness();
+            addLog(`Initialized range ${appState.min} to ${appState.max} with unique whole-number deciles.`);
+        }
+
+        // Custom Segment Recalculation Engine with item regeneration and banned values tracking
+        function handleDecileRemoval(indexToRemove) {
+            // Store the current rounded value to be regenerated in the banned list
+            const valueToBan = formatVal(appState.deciles[indexToRemove].value);
+            if (!appState.bannedValues.includes(valueToBan)) {
+                appState.bannedValues.push(valueToBan);
+                addLog(`Banned value <span class="text-rose-400 font-bold">${valueToBan}</span> from repeating.`);
+            }
+
+            // Find the active decile above the selected one (numerically smaller index)
+            let prevActiveIdx = -1;
+            for (let i = indexToRemove - 1; i >= 0; i--) {
+                if (appState.deciles[i].active) {
+                    prevActiveIdx = i;
+                    break;
+                }
+            }
+
+            addLog(`Triggered regeneration on decile D${indexToRemove}.`);
+
+            // If we found an active decile above, recalculate everything starting from the selected index downwards
+            if (prevActiveIdx !== -1) {
+                const lowerLimit = appState.deciles[prevActiveIdx].value;
+                const upperLimit = appState.max;
+
+                // Gather all items starting from indexToRemove down to D10 for recalculation
+                const activeBelow = [];
+                for (let i = indexToRemove; i <= 10; i++) {
+                    if (appState.deciles[i].active) {
+                        activeBelow.push(i);
+                    }
+                }
+
+                const n = activeBelow.length;
+                if (n > 0) {
+                    addLog(`Generating randomized segment splits below D${prevActiveIdx} (local start limit: ${formatVal(lowerLimit)}).`);
+                    
+                    // Generate random positive weights to create randomized interval spacing
+                    const weights = [];
+                    for (let i = 0; i < n; i++) {
+                        weights.push(0.4 + Math.random() * 1.2);
+                    }
+                    
+                    const sum = weights.reduce((a, b) => a + b, 0);
+                    let cumulative = 0;
+                    
+                    // Distribute remaining active indices across the sub-range using normalized random steps
+                    for (let r = 0; r < n; r++) {
+                        const idx = activeBelow[r];
+                        cumulative += weights[r] / sum;
+                        const oldValue = appState.deciles[idx].value;
+                        const newValue = lowerLimit + (upperLimit - lowerLimit) * cumulative;
+                        
+                        appState.deciles[idx].value = newValue;
+                        addLog(`&nbsp;&nbsp;Updated D${idx} from ${formatVal(oldValue)} to ${formatVal(newValue)}`);
+                    }
+                    
+                    // Run our mathematical uniqueness pass to prevent value collisions and filter out banned values
+                    enforceUniqueness();
+                    addLog(`Uniqueness protection validated. Banned values excluded successfully.`);
+                } else {
+                    addLog(`No active deciles remain below D${prevActiveIdx} to recalculate.`);
+                }
+            } else {
+                addLog(`No active decile found above index ${indexToRemove} to use as a starting limit.`);
+            }
+
+            render();
+            showToast(`Regenerated D${indexToRemove} and lower segment. Old value ${valueToBan} was banned.`);
+        }
+
+        // Update visual states of rounding buttons
+        function updateRoundingButtons() {
+            const buttons = [
+                { btn: roundBtn, mode: 'round' },
+                { btn: floorBtn, mode: 'floor' },
+                { btn: ceilBtn, mode: 'ceil' }
+            ];
+            
+            buttons.forEach(item => {
+                if (appState.roundingMode === item.mode) {
+                    item.btn.className = "py-2 px-1 text-xs font-semibold rounded-lg transition-all bg-indigo-600 text-white shadow-sm";
+                } else {
+                    item.btn.className = "py-2 px-1 text-xs font-semibold rounded-lg transition-all text-slate-400 hover:text-slate-200";
+                }
+            });
+        }
+
+        // Render UI based on state
+        function render() {
+            // Update inputs
+            minValueInput.value = appState.min;
+            maxValueInput.value = appState.max;
+            showBoundsToggle.checked = appState.showBounds;
+            updateRoundingButtons();
+            
+            // Get current active discrete subset count
+            const activeDeciles = appState.deciles.filter(d => d.active);
+            const totalInPool = activeDeciles.length;
+            
+            statusBadge.textContent = `${totalInPool} Active Decile Nodes`;
+            partitionFormula.textContent = `Range Segment Widths Adjusted`;
+
+            distributionSpan.innerHTML = `<span class="text-indigo-400 font-bold">${appState.min}</span> &rarr; <span class="text-pink-400 font-bold">${appState.max}</span>`;
+            visualMinLabel.textContent = `${appState.min} (Min)`;
+            visualMaxLabel.textContent = `${appState.max} (Max)`;
+
+            // Render currently banned values beautifully
+            bannedList.innerHTML = '';
+            if (appState.bannedValues.length === 0) {
+                bannedList.innerHTML = `<span class="text-[11px] text-slate-500 italic">No values banned yet. Click recalculate on any row to ban that value.</span>`;
+            } else {
+                appState.bannedValues.sort((a, b) => a - b).forEach(val => {
+                    const badge = document.createElement('span');
+                    badge.className = 'px-2 py-0.5 bg-rose-500/10 text-rose-300 border border-rose-500/30 rounded-md text-xs font-mono';
+                    badge.textContent = val;
+                    bannedList.appendChild(badge);
+                });
+            }
+
+            // Filter points based on bounds preference
+            let visiblePoints = appState.deciles.filter(pt => {
+                if (!pt.active) return false;
+                if (!appState.showBounds && pt.isBoundary) {
+                    return false;
+                }
+                return true;
+            });
+
+            // Update active pill indicator badges
+            decilePillsContainer.innerHTML = '';
+            appState.deciles.forEach(pt => {
+                if (!appState.showBounds && pt.isBoundary) return;
+
+                const pill = document.createElement('div');
+                if (pt.active) {
+                    pill.className = 'px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all bg-indigo-500/10 text-indigo-300 border border-indigo-500/30';
+                    pill.innerHTML = `<span>${pt.name}: ${formatVal(pt.value)}</span>`;
+                } else {
+                    pill.className = 'px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all bg-slate-800/40 text-slate-500 border border-slate-800 line-through';
+                    pill.innerHTML = `<span>${pt.name}</span>`;
+                }
+                decilePillsContainer.appendChild(pill);
+            });
+
+            // Update Dynamic Visual Ticks on range preview bar
+            visualTicksContainer.innerHTML = '';
+            appState.deciles.forEach(pt => {
+                if (!pt.active) return;
+                
+                const totalRangeSpan = appState.max - appState.min;
+                const positionOffset = pt.value - appState.min;
+                const percentPosition = totalRangeSpan > 0 ? (positionOffset / totalRangeSpan) * 100 : 0;
+                const isVisible = appState.showBounds || !pt.isBoundary;
+                
+                if (isVisible && totalInPool > 0) {
+                    const tick = document.createElement('div');
+                    tick.className = 'absolute top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-slate-900 border-2 border-white shadow-md flex items-center justify-center transition-all group cursor-pointer hover:scale-125';
+                    tick.style.left = `calc(${percentPosition}% - 7px)`;
+                    tick.innerHTML = `
+                        <div class="absolute bottom-6 bg-slate-950 text-white text-[10px] py-1 px-1.5 rounded border border-slate-700 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-20 shadow-xl">
+                            ${pt.name}: ${formatVal(pt.value)}
+                        </div>
+                    `;
+                    visualTicksContainer.appendChild(tick);
+                }
+            });
+
+            // Update Table Body
+            decileTableBody.innerHTML = '';
+            if (visiblePoints.length === 0) {
+                decileTableBody.parentElement.parentElement.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('flex');
+            } else {
+                decileTableBody.parentElement.parentElement.classList.remove('hidden');
+                emptyState.classList.add('hidden');
+                emptyState.classList.remove('flex');
+                
+                visiblePoints.forEach(pt => {
+                    const row = document.createElement('tr');
+                    row.className = 'hover:bg-slate-800/30 transition-colors group';
+                    row.innerHTML = `
+                        <td class="py-3.5 pl-2 font-semibold text-slate-300 text-sm">${pt.name}</td>
+                        <td class="py-3.5 text-xs text-slate-400">${pt.percentile}</td>
+                        <td class="py-3.5 text-right font-mono text-sm font-semibold text-white">${formatVal(pt.value)}</td>
+                        <td class="py-3.5 text-right pr-2">
+                            <button class="text-slate-555 hover:text-indigo-400 p-1.5 rounded-lg hover:bg-indigo-500/10 transition-all opacity-100 sm:opacity-0 group-hover:opacity-100 delete-row-btn" data-index="${pt.index}" title="Regenerate from here downwards">
+                                <i class="fa-solid fa-arrows-rotate text-xs"></i>
+                            </button>
+                        </td>
+                    `;
+                    
+                    // Attach click handler to delete/regenerate button
+                    row.querySelector('.delete-row-btn').addEventListener('click', (e) => {
+                        const index = parseInt(e.currentTarget.getAttribute('data-index'));
+                        handleDecileRemoval(index);
+                    });
+
+                    decileTableBody.appendChild(row);
+                });
+            }
+        }
+
+        // Event Listeners for controls
+        applyRangeBtn.addEventListener('click', () => {
+            const rangeValMin = parseFloat(minValueInput.value);
+            const rangeValMax = parseFloat(maxValueInput.value);
+            
+            if (isNaN(rangeValMin) || isNaN(rangeValMax)) {
+                showToast("Please enter valid numeric values for min/max.", false);
+                return;
+            }
+            
+            if (rangeValMin >= rangeValMax) {
+                showToast("Min value must be less than Max value.", false);
+                return;
+            }
+            
+            appState.min = rangeValMin;
+            appState.max = rangeValMax;
+            appState.bannedValues = []; // Clear banned values on fresh range initialization
+            initDeciles();
+            render();
+            showToast(`Range successfully updated to ${rangeValMin} - ${rangeValMax}!`);
+        });
+
+        // Quick parse on typing or pasting
+        quickRangeInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                const parsed = parseRangeText(quickRangeInput.value);
+                if (parsed) {
+                    if (parsed.min >= parsed.max) {
+                        showToast("Parsed start point must be less than end point.", false);
+                        return;
+                    }
+                    appState.min = parsed.min;
+                    appState.max = parsed.max;
+                    appState.bannedValues = []; // Reset exclusions on a new parse
+                    initDeciles();
+                    render();
+                    showToast(`Successfully parsed range: ${parsed.min} to ${parsed.max}`);
+                } else {
+                    showToast("Could not parse. Try simple formats like '234-432'", false);
+                }
+            }
+        });
+
+        // Rounding mode button listeners
+        roundBtn.addEventListener('click', () => {
+            appState.roundingMode = 'round';
+            enforceUniqueness();
+            render();
+            showToast("Calculations updated to nearest whole number.");
+        });
+        floorBtn.addEventListener('click', () => {
+            appState.roundingMode = 'floor';
+            enforceUniqueness();
+            render();
+            showToast("Calculations updated to round down.");
+        });
+        ceilBtn.addEventListener('click', () => {
+            appState.roundingMode = 'ceil';
+            enforceUniqueness();
+            render();
+            showToast("Calculations updated to round up.");
+        });
+
+        // Bounds toggle
+        showBoundsToggle.addEventListener('change', (e) => {
+            appState.showBounds = e.target.checked;
+            render();
+        });
+
+        // Clear only banned numbers
+        clearBannedBtn.addEventListener('click', () => {
+            appState.bannedValues = [];
+            render();
+            showToast("Banned values list cleared.");
+            addLog("Cleared all banned values from the exclusion history.");
+        });
+
+        // Reset system to standard 10 divisions
+        function restoreAll() {
+            appState.roundingMode = 'round';
+            appState.bannedValues = [];
+            initDeciles();
+            render();
+            showToast("All exclusions cleared. Deciles restored to base sequence.");
+        }
+
+        restoreAllBtn.addEventListener('click', restoreAll);
+        restoreAllEmptyBtn.addEventListener('click', restoreAll);
+
+        // Copy list sequence to Clipboard
+        copyListBtn.addEventListener('click', () => {
+            const visible = appState.deciles.filter(pt => {
+                if (!pt.active) return false;
+                if (!appState.showBounds && pt.isBoundary) return false;
+                return true;
+            });
+
+            if (visible.length === 0) {
+                showToast("Nothing to copy!", false);
+                return;
+            }
+
+            // Create plain text sequence
+            const textLines = visible.map(pt => `${pt.name}: ${formatVal(pt.value)}`);
+            const joinedText = textLines.join('\n');
+            
+            // Clipboard logic using document.execCommand('copy') for iframe security compatibilities
+            const tempTextArea = document.createElement('textarea');
+            tempTextArea.value = joinedText;
+            tempTextArea.style.position = 'fixed'; // Avoid scrolling
+            document.body.appendChild(tempTextArea);
+            tempTextArea.focus();
+            tempTextArea.select();
+            
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    showToast("Sequence copied to clipboard!");
+                } else {
+                    showToast("Failed to copy text. Please select and copy manually.", false);
+                }
+            } catch (err) {
+                showToast("Failed to copy. Please select manually.", false);
+            }
+            
+            document.body.removeChild(tempTextArea);
+        });
+
+        // Initial launch
+        window.onload = function() {
+            initDeciles();
+            render();
+        };
+    </script>
+</body>
+</html>
